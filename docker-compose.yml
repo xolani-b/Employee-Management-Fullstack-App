@@ -18,8 +18,6 @@ services:
     build:
       context: ./api
     network_mode: host
-    volumes:
-      - ./api/docker/entrypoint.sh:/var/www/html/docker/entrypoint.sh:ro
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
