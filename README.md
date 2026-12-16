@@ -1,23 +1,25 @@
 # HR Workforce Application
 
-React (Material UI) frontend, Laravel JSON API, and PostgreSQL. The first-version runtime is **Docker Compose only** — you do not need PHP or Postgres installed on the host.
+Laravel monolith under **`app/`**, served by **nginx + php-fpm** on port **80**, with **MySQL 8** and **Redis** — the same runtime pattern as [I3E](https://github.com/Bowler-Plastics/I3E), using **`hr_*` Docker container names**.
+
+The legacy React + Postgres stack (`frontend/`, `api/` in older branches) is **not** started by the root `docker-compose.yml` anymore.
 
 ## Quick start (Docker)
 
 From the repository root:
 
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
 
-Wait until all services are healthy (the API runs migrations and seed data on first boot).
+First boot runs migrations and seed data inside **`hr_app`**.
 
-| Service    | URL |
-| ---------- | --- |
-| Frontend   | http://localhost:3000 |
-| Laravel API | http://localhost:8000/api |
-| Health check | http://localhost:8000/api/health |
-| Postgres   | On the Compose network as `postgres` (`hrapp` / `password`, database `hr_app`). Port 5432 is published for rare environments where container-to-container TCP is blocked; the API entrypoint falls back to `host.docker.internal` after `postgres` times out. |
+| Service | URL / access |
+| -------- | ------------- |
+| Web UI | http://localhost (login → dashboard) |
+| JSON API | http://localhost/api/… |
+| Health | http://localhost/up |
+| MySQL | `localhost:3306`, database `hr_dev`, user `hr_user` / `hr_password` |
 
 ### Default login
 
@@ -26,19 +28,27 @@ Wait until all services are healthy (the API runs migrations and seed data on fi
 
 Optional supervisor account: `supervisor` / `supervisor123` (scoped to Site C).
 
+### Shell into the app container (I3E-style)
+
+```bash
+docker exec -it hr_app bash
+```
+
 ## Compose services
 
-- **frontend** — React app served by Nginx (port 3000 → container 80)
-- **api** — Laravel API with Sanctum token auth (port 8000 → container 8000); connects to Postgres at host `postgres`
-- **postgres** — PostgreSQL 16 on the default Compose network (not published to the host)
+| Service | Container name | Role |
+| -------- | ---------------- | ---- |
+| `mysql` | `hr_mysql` | MySQL 8 |
+| `redis` | `hr_redis` | Cache, sessions, queues |
+| `app` | `hr_app` | PHP 8.3-FPM, migrations on start |
+| `nginx` | `hr_nginx` | HTTP :80 → `public/` |
+| `scheduler` | `hr_scheduler` | `php artisan schedule:run` every minute |
 
-All three services share the default Compose bridge network and reach each other by service name.
+All services share the default Compose bridge network. The app reaches MySQL at hostname **`mysql`** and Redis at **`redis`**.
 
-Environment variable for the frontend build:
+## WorkSuite / full I3E UI
 
-- `REACT_APP_API_BASE_URL` — defaults to `/api`. Nginx in the frontend container proxies `/api` to the Laravel service, so login works on the same origin (including `http://localhost:3000` or your machine’s LAN IP on port 3000). For `npm start` outside Docker, set `REACT_APP_API_BASE_URL=http://localhost:8000/api`.
-
-If login shows **“Failed to fetch”**, the browser could not reach the API: run `docker compose ps` and ensure **api** is healthy, then check http://localhost:8000/api/health in the browser.
+Licensed WorkSuite is not vendored in this repo. See [docs/worksuite-integration.md](docs/worksuite-integration.md) to overlay WorkSuite from your I3E install while keeping HR data and Docker naming.
 
 ## API overview
 
@@ -49,9 +59,9 @@ If login shows **“Failed to fetch”**, the browser could not reach the API: r
 
 Timezone: **Africa/Johannesburg**. Roster exports are capped at **92 days**.
 
-## Legacy Spring Boot / MySQL
+## Legacy Spring Boot
 
-The previous factory demo backend under `backend/` is not part of the Compose stack. Factory modules and passkeys are planned for a later version.
+The factory demo under `backend/` is not part of Compose.
 
 ## Stop
 
@@ -59,4 +69,4 @@ The previous factory demo backend under `backend/` is not part of the Compose st
 docker compose down
 ```
 
-To remove the database volume as well: `docker compose down -v`.
+Remove MySQL data: `docker compose down -v`.
