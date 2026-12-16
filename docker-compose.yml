@@ -50,6 +50,8 @@ services:
       context: ./frontend
       args:
         REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-/api}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3000:80"
     depends_on:
