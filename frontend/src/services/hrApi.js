@@ -1,7 +1,8 @@
 import { getToken, clearSession } from './authService';
 import { extractFetchError } from '../utils/apiError';
 
-const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8000/api';
+// Default /api uses nginx proxy in Docker (same origin as the UI). Override for local `npm start` → http://localhost:8000/api
+const API_BASE = (process.env.REACT_APP_API_BASE_URL || '/api').replace(/\/$/, '');
 
 const request = async (path, options = {}) => {
   const headers = {

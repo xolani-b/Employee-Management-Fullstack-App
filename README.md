@@ -36,7 +36,9 @@ All three services share the default Compose bridge network and reach each other
 
 Environment variable for the frontend build:
 
-- `REACT_APP_API_BASE_URL` — defaults to `http://localhost:8000/api` so the browser talks to the API on the host-mapped port.
+- `REACT_APP_API_BASE_URL` — defaults to `/api`. Nginx in the frontend container proxies `/api` to the Laravel service, so login works on the same origin (including `http://localhost:3000` or your machine’s LAN IP on port 3000). For `npm start` outside Docker, set `REACT_APP_API_BASE_URL=http://localhost:8000/api`.
+
+If login shows **“Failed to fetch”**, the browser could not reach the API: run `docker compose ps` and ensure **api** is healthy, then check http://localhost:8000/api/health in the browser.
 
 ## API overview
 

@@ -46,7 +46,14 @@ const Login = () => {
       setSuccessOpen(true);
     } catch (err) {
       setLoading(false);
-      notifyError(err.message || 'Invalid username or password. Please try again.');
+      const msg = err?.message || '';
+      if (msg === 'Failed to fetch' || msg.includes('NetworkError')) {
+        notifyError(
+          'Cannot reach the API. Run docker compose up --build, wait until the api service is healthy, then open http://localhost:3000 (not only the frontend container).'
+        );
+      } else {
+        notifyError(msg || 'Invalid username or password. Please try again.');
+      }
     }
   };
 
