@@ -1,7 +1,8 @@
 services:
   postgres:
     image: postgres:16
-    network_mode: host
+    ports:
+      - "5432:5432"
     environment:
       POSTGRES_DB: hr_app
       POSTGRES_USER: hrapp
@@ -17,14 +18,17 @@ services:
   api:
     build:
       context: ./api
-    network_mode: host
+    ports:
+      - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
       APP_URL: http://localhost:8000
       APP_TIMEZONE: Africa/Johannesburg
       DB_CONNECTION: pgsql
-      DB_HOST: 127.0.0.1
+      DB_HOST: postgres
       DB_PORT: 5432
       DB_DATABASE: hr_app
       DB_USERNAME: hrapp
@@ -39,7 +43,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 40s
+      start_period: 60s
 
   frontend:
     build:

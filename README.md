@@ -17,7 +17,7 @@ Wait until all services are healthy (the API runs migrations and seed data on fi
 | Frontend   | http://localhost:3000 |
 | Laravel API | http://localhost:8000/api |
 | Health check | http://localhost:8000/api/health |
-| Postgres   | Internal to Compose only (`hrapp` / `password`, database `hr_app`) |
+| Postgres   | On the Compose network as `postgres` (`hrapp` / `password`, database `hr_app`). Port 5432 is published for rare environments where container-to-container TCP is blocked; the API entrypoint falls back to `host.docker.internal` after `postgres` times out. |
 
 ### Default login
 
@@ -29,10 +29,10 @@ Optional supervisor account: `supervisor` / `supervisor123` (scoped to Site C).
 ## Compose services
 
 - **frontend** — React app served by Nginx (port 3000 → container 80)
-- **api** — Laravel API with Sanctum token auth (listens on host port **8000**)
-- **postgres** — PostgreSQL 16 with persistent volume `pgdata` (host port **5432**)
+- **api** — Laravel API with Sanctum token auth (port 8000 → container 8000); connects to Postgres at host `postgres`
+- **postgres** — PostgreSQL 16 on the default Compose network (not published to the host)
 
-On Linux, `api` and `postgres` use `network_mode: host` so the API can reach the database reliably. Stop any other service bound to port 5432 before starting Compose.
+All three services share the default Compose bridge network and reach each other by service name.
 
 Environment variable for the frontend build:
 
