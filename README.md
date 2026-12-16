@@ -1,153 +1,60 @@
-# Factory Work App
+# HR Workforce Application
 
-Factory Work App is a React + Spring Boot system for factory employee self-service, supervisors, HR, payroll, safety, factory managers, and admin users.
+React (Material UI) frontend, Laravel JSON API, and PostgreSQL. The first-version runtime is **Docker Compose only** — you do not need PHP or Postgres installed on the host.
 
-The app now starts on the login page. The old landing page, demo employee/department screens, test snapshots, MongoDB dependency, and deployment demo documents were removed.
+## Quick start (Docker)
 
-## Main Modules
-
-- Worker dashboard: shift details, machine assignment, transport request, payslip view, incident upload, profile photo, contact details, emergency contact, and chatbot.
-- Supervisor dashboard: mark attendance, mark absent, complete PPE and shift checks, record incidents, and assign workers to machines.
-- HR dashboard: approve/suspend users, manage site view, send notifications, track birthdays, manage transport pickup/drop-off, and export weekly transport CSV.
-- Payroll dashboard: pay-short cases, payslip access, weekly hours, and overtime view.
-- Safety dashboard: incident queue, photo evidence, severity trends, anonymous reports, and machine-linked reports.
-- Factory manager dashboard: absenteeism trends by site, total hours worked by site, operational machine status, and production risk overview.
-- Admin/IT dashboard: account status rules, offline sync queue, site structure, and machine register.
-
-## MySQL Persistence
-
-The dashboard now syncs factory operations data through Spring Boot APIs into MySQL tables:
-
-- `factory_shifts`
-- `factory_machines`
-- `factory_transport_requests`
-- `factory_incidents`
-- `factory_shift_checks`
-- `factory_notifications`
-- `factory_attendance`
-
-Main API endpoints:
-
-- `GET /api/factory/state`
-- `PUT /api/factory/state`
-- `GET /api/factory/shifts`
-- `GET /api/factory/machines`
-- `GET /api/factory/transport-requests`
-- `GET /api/factory/incidents`
-- `GET /api/factory/shift-checks`
-- `GET /api/factory/notifications`
-- `GET /api/factory/attendance`
-
-These endpoints require a logged-in user token.
-
-## Default Login
-
-The backend creates or updates this local admin account on startup:
-
-```text
-Username: admin
-Password: admin123
-```
-
-New users can register, but they start as `PENDING_APPROVAL`. The admin account is `APPROVED`.
-
-## Tech Stack
-
-- Frontend: React, Material UI, Chart.js
-- Backend: Spring Boot, Java 11, JWT, WebAuthn/passkeys
-- Database: MySQL
-- Removed: MongoDB
-
-## Run With Docker Compose
-
-From the project root:
+From the repository root:
 
 ```bash
 docker compose up --build
 ```
 
-Open:
+Wait until all services are healthy (the API runs migrations and seed data on first boot).
 
-```text
-http://localhost:3000
-```
+| Service    | URL |
+| ---------- | --- |
+| Frontend   | http://localhost:3000 |
+| Laravel API | http://localhost:8000/api |
+| Health check | http://localhost:8000/api/health |
+| Postgres   | Internal to Compose only (`hrapp` / `password`, database `hr_app`) |
 
-On a Raspberry Pi or another device on the network, use the Pi IP:
+### Default login
 
-```text
-http://<pi-ip>:3000
-```
+- **Username:** `admin`
+- **Password:** `admin123`
 
-If workers will open the app from phones or other computers, build the frontend with the backend URL set to the Pi IP:
+Optional supervisor account: `supervisor` / `supervisor123` (scoped to Site C).
 
-```bash
-REACT_APP_API_BASE_URL=http://<pi-ip>:8080 docker compose up --build
-```
+## Compose services
 
-On Windows PowerShell:
+- **frontend** — React app served by Nginx (port 3000 → container 80)
+- **api** — Laravel API with Sanctum token auth (listens on host port **8000**)
+- **postgres** — PostgreSQL 16 with persistent volume `pgdata` (host port **5432**)
 
-```powershell
-$env:REACT_APP_API_BASE_URL="http://<pi-ip>:8080"
-docker compose up --build
-```
+On Linux, `api` and `postgres` use `network_mode: host` so the API can reach the database reliably. Stop any other service bound to port 5432 before starting Compose.
 
-## Run Manually
+Environment variable for the frontend build:
 
-Backend:
+- `REACT_APP_API_BASE_URL` — defaults to `http://localhost:8000/api` so the browser talks to the API on the host-mapped port.
 
-```bash
-cd backend
-mvn spring-boot:run
-```
+## API overview
 
-If Maven is not installed but Java is available:
+- `POST /api/login`, `POST /api/register`, `POST /api/logout`, `GET /api/me`
+- `GET /api/dashboard`, `/api/sites`, `/api/employees`, `/api/shift-types`, `/api/crews`, `/api/rotation-patterns`
+- `GET /api/roster?from=&to=`, `GET /api/transport?date=`
+- `GET /api/exports/roster?from=&to=&format=pdf|xlsx`
 
-```bash
-cd backend
-./mvnw spring-boot:run
-```
+Timezone: **Africa/Johannesburg**. Roster exports are capped at **92 days**.
 
-Frontend:
+## Legacy Spring Boot / MySQL
 
-```bash
-cd frontend
-npm install
-npm start
-```
+The previous factory demo backend under `backend/` is not part of the Compose stack. Factory modules and passkeys are planned for a later version.
 
-Local URLs:
-
-```text
-Frontend: http://localhost:3000
-Backend health: http://localhost:8080/api/health
-```
-
-## MySQL Settings
-
-The app reads database settings from environment variables or `backend/config.properties`.
-
-Example:
-
-```properties
-MYSQL_HOST=localhost
-MYSQL_PORT=3306
-MYSQL_DB=employee_management
-MYSQL_USER=root
-MYSQL_PASSWORD=password
-MYSQL_SSL_MODE=DISABLED
-JWT_SECRET=change-this-secret
-WEBAUTHN_RP_NAME=Factory Work App
-WEBAUTHN_RP_ID=localhost
-WEBAUTHN_ORIGINS=http://localhost:3000
-```
-
-## Current Project Status
-
-The factory modules now use a MySQL-backed API for transport, shifts, machines, incidents, notifications, shift checks, and attendance. The frontend still keeps offline local storage so supervisors can capture data without network and sync when the connection returns.
-
-On the Raspberry Pi, verify the backend with:
+## Stop
 
 ```bash
-cd backend
-./mvnw -DskipTests package
+docker compose down
 ```
+
+To remove the database volume as well: `docker compose down -v`.
